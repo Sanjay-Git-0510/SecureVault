@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/* Dark mode is class-based, so the in-app toggle controls it (not only the OS setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ design tokens */
+/* Surfaces and text are CSS variables, so every component and chart re-themes
+   from this one place. Chart series colours are validated with the dataviz
+   palette validator for BOTH surfaces (all-pairs CVD-safe, 3 slots). */
+:root {
+  color-scheme: light;
+  --bg: #f3f6fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --line: #e2e8f0;
+  --fg: #0f172a;
+  --muted: #5b6b82;
+
+  --series-1: #257de0; /* blue   - encrypt   */
+  --series-2: #f47230; /* orange - decrypt   */
+  --series-3: #00b894; /* aqua   - integrity */
+  --good: #0a8a1f;
+  --critical: #dc3c3d;
+  --grid: rgb(15 23 42 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #17223a;
+  --line: #22304a;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --good: #0aac23;
+  --critical: #dc3c3d;
+  --grid: rgb(148 163 184 / 0.12);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-good: var(--good);
+  --color-critical: var(--critical);
+
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --animate-fade-in: fade-in 0.25s ease-out both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sv-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+  }
+  ::selection { background: rgb(59 130 246 / 0.35); }
+  :focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+}
+
+/* ------------------------------------------------------------------ components */
+@layer components {
+  .card {
+    /* min-w-0: as a grid/flex item, a card must never be held wider by fixed-width chart content */
+    @apply min-w-0 rounded-2xl border border-line bg-surface shadow-sm;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium
+      transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer;
+  }
+  .btn-primary {
+    /* blue-600 -> cyan-700: white text stays >= 4.5:1 across the whole gradient (cyan-600 was 3.7:1) */
+    @apply text-white bg-linear-to-r from-blue-600 to-cyan-700 hover:from-blue-700 hover:to-cyan-800
+      shadow-lg shadow-blue-900/20;
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface-2 text-fg hover:border-blue-500/50;
+  }
+  .btn-ghost {
+    @apply text-muted hover:bg-surface-2 hover:text-fg;
+  }
+  .btn-danger {
+    @apply text-white bg-red-600 hover:bg-red-500;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-fg placeholder:text-muted
+      focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-fg;
+  }
+  .mono {
+    @apply font-mono text-xs break-all;
+  }
+}

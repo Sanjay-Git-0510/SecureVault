@@ -1,0 +1,20 @@
+# SecureVault backend dependencies.
+# Pinned to the versions tested on Python 3.14.4 (all install from prebuilt wheels).
+
+# Web framework / server
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.34
+
+# Cryptography (PyCA, OpenSSL-backed)
+cryptography==50.0.2
+
+# Data / persistence
+pydantic==2.14.4
+pydantic-settings==2.16.3
+SQLAlchemy==2.1.9
+
+# Testing
+pytest==9.2.0
+httpx==0.29.0

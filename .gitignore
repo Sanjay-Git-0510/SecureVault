@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Database (runtime data, never commit)
+*.db
+*.sqlite3
+
+# Key material — never commit private keys
+*.pem
+*.key
+*.svault
+
+# Node / Vite
+node_modules/
+dist/
+coverage/
+*.local
+
+# Env & editors
+.env
+.env.*
+!.env.example
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

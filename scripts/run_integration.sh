@@ -14,7 +14,25 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PY="$ROOT/backend/.venv/bin/python"
+# Linux/WSL Python: $SECUREVAULT_PYTHON, else backend/.venv (Linux/macOS layout), else
+# backend/.venv-linux (WSL alongside a Windows backend/.venv, which has Scripts\ not bin/).
+PY="${SECUREVAULT_PYTHON:-}"
+if [[ -z "$PY" ]]; then
+  for candidate in "$ROOT/backend/.venv/bin/python" "$ROOT/backend/.venv-linux/bin/python"; do
+    if [[ -x "$candidate" ]]; then PY="$candidate"; break; fi
+  done
+fi
+if [[ -z "$PY" ]]; then
+  echo "ERROR: no Linux virtual environment found (backend/.venv/bin/python or backend/.venv-linux/bin/python)." >&2
+  echo "Create one:  cd backend && python3 -m venv .venv-linux && .venv-linux/bin/pip install -r requirements.txt" >&2
+  exit 2
+fi
+# node_modules holds native binaries for ONE platform (whichever ran `npm install`).
+if ! ls -d "$ROOT"/frontend/node_modules/@rolldown/binding-linux-* >/dev/null 2>&1; then
+  echo "ERROR: frontend/node_modules was installed for another OS (no Linux Rolldown binding), so Vite cannot start here." >&2
+  echo "Run the frontend from the OS that ran 'npm install', or reinstall here: cd frontend && npm ci" >&2
+  exit 2
+fi
 REAL_DB="$ROOT/backend/securevault.db"
 API_PORT=8000
 WEB_PORT=5173

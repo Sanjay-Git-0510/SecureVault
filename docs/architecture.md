@@ -124,6 +124,7 @@ securevault/
 │   │   │   └── history.py            # GET /api/history, GET /api/history/{operation_id}, DELETE /api/history
 │   │   ├── core/
 │   │   │   ├── config.py             # Settings (SECUREVAULT_* env vars), derived size limits
+│   │   │   ├── compat.py             # fail fast with a fix-it message if FastAPI is too old
 │   │   │   ├── errors.py             # SecureVaultError + JSON error handlers
 │   │   │   ├── logging.py            # metadata-only logging
 │   │   │   └── security.py           # filename sanitising, file-type detection, Content-Disposition
@@ -137,7 +138,7 @@ securevault/
 │   │   ├── models/                   # activity.py, benchmark.py
 │   │   ├── schemas/                  # Pydantic: common, keys, activity, stats, performance, crypto, health
 │   │   └── services/                 # activity_service, crypto_service, stats_service, benchmark_service
-│   └── tests/                        # 162 pytest tests (see testing.md)
+│   └── tests/                        # 164 pytest tests (see testing.md)
 └── frontend/
     ├── package.json, vite.config.js, index.html
     └── src/

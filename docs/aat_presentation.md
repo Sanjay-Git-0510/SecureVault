@@ -21,7 +21,7 @@ Details behind every claim: [cryptography.md](cryptography.md) · [architecture.
 | 6 | **System architecture** | React + Vite → (proxy) → FastAPI → crypto core → SQLite (metadata only). 8 modules. REST API with 13 operations. Errors in one JSON format. Uploads limited while they stream in. |
 | 7 | **Security engineering** | Strict package parsing (canonical Base64, no duplicate fields); wrong-key detection; filename sanitisation (path traversal, **RTLO spoofing**); no keys, plaintext or passphrases in the DB or logs (verified by scanning); `no-store` responses; no stack traces. |
 | 8 | **Live demo** | See §2. |
-| 9 | **Results** | 162 backend + 38 frontend tests, 48/48 live integration checks, 172/172 responsive UI checks. Benchmark table (testing.md §5.5): **AES 0.37 → 17.8 ms (1 → 20 MiB); RSA wrap 0.06 → 0.09 ms, flat.** |
+| 9 | **Results** | 164 backend + 38 frontend tests, 48/48 live integration checks, 172/172 responsive UI checks. Benchmark table (testing.md §5.5): **AES 0.37 → 17.8 ms (1 → 20 MiB); RSA wrap 0.06 → 0.09 ms, flat.** |
 | 10 | **Limitations, future work, conclusion** | Private key processed by the local backend; no sender authentication; HTTP on localhost only; in-memory 25 MiB limit. Future: WebCrypto client-side decryption, RSA-PSS/Ed25519 signatures, chunked streaming AEAD, HTTPS, post-quantum key encapsulation (ML-KEM). |
 
 Tip: put the benchmark chart from the Performance page on slide 9 (screenshot after running the

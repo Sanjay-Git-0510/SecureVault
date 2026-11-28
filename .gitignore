@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-*/
 venv/
 .pytest_cache/
 .coverage
@@ -31,3 +32,6 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# AAT weekly submission package (local only)
+AAT_Submissions/

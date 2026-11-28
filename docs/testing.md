@@ -8,7 +8,7 @@
 
 | Suite | Tool | Result | Command |
 |-------|------|--------|---------|
-| Backend unit + API tests | pytest 9.2 | **162 / 162 passed** | `cd backend && .venv/bin/python -m pytest -q` |
+| Backend unit + API tests | pytest 9.2 | **164 / 164 passed** (WSL and Windows) | `cd backend && python -m pytest -q` (venv activated) |
 | Frontend component + flow tests | Vitest 5.1 + React Testing Library 16 | **38 / 38 passed** | `cd frontend && npm test` |
 | Production build | Vite 8.4 | **Clean** (no warnings; pages code-split) | `cd frontend && npm run build` |
 | Live end-to-end integration | `scripts/integration_test.py` through the Vite proxy | **48 / 48 checks** + 4 / 4 shutdown checks | `scripts/run_integration.sh` |
@@ -29,7 +29,7 @@ React 19.3. The recorded integration run is from **2026-11-27 15:11 UTC**.
 cd backend
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest -q                                      # 162 tests, about 6 s
+python -m pytest -q                                      # 164 tests, about 6 s (WSL) / 40 s (Windows)
 
 # Frontend
 cd ../frontend
@@ -49,7 +49,7 @@ deletes the temporary directory, and verifies that `backend/securevault.db` was 
 > ⚠️ `integration_test.py` calls `DELETE /api/history`. Run it only against a throwaway database.
 > The launcher always uses one.
 
-## 3. Backend tests (pytest) – 162
+## 3. Backend tests (pytest) – 164
 
 | File | Tests | Covers |
 |------|------:|--------|
@@ -58,6 +58,7 @@ deletes the temporary directory, and verifies that `backend/securevault.db` was 
 | `tests/test_crypto_package_and_hybrid.py` | 44 | 5 file types including empty, package contents (no plaintext key), fresh key/nonce per file, wrong key, **forged and edited fingerprint**, tampered ciphertext, tag, nonce, 4 header fields and swapped wrapped key, 16 malformed-package cases, unsupported version, garbage input, **non-canonical Base64**, deterministic AAD |
 | `tests/test_api_crypto.py` | 25 | Encrypt headers and history row, pasted keys, path traversal, bad public keys, missing fields, round trips (PDF, empty, Unicode name), passphrase keys, wrong key, tampered package (no plaintext leaked), malicious header filename, integrity success, 4 tampering variants, wrong key or malformed package, unusable key, **exactly 25 MiB round trip**, **25 MiB + 1 byte = 413** |
 | `tests/test_api_general.py` | 20 | Health, key generation and validation (no secrets echoed), **private keys never in the DB file**, history filters/search/LIKE escaping/date range/pagination/404, clear history, stats, performance, benchmark run/list/validation (does not affect stats), **CORS preflight and exposed headers**, **413 with CORS by Content-Length**, **chunked upload cut off while streaming** (ASGI-level), no stack traces |
+| `tests/test_compat.py` | 2 | The pinned FastAPI has every feature the routers need; an older FastAPI produces an actionable error instead of a `TypeError` |
 | `tests/test_security_edge_cases.py` | 46 | 19 filename sanitisation cases (traversal, NUL, C0/C1 controls, CRLF, `CON`, **RTLO U+202E**, zero-width, bidi isolates, NFC), long names, header-safe `Content-Disposition`, unsafe names end to end, raw NUL in multipart, empty forms on 4 endpoints, corrupt public/private key files, whitespace keys, garbage multipart/JSON, empty file, **package 1 byte over limit = JSON 413**, forced 500 without stack trace, **application logs contain no key material** |
 
 ### Mapping to the project's required cryptography tests
@@ -73,6 +74,15 @@ deletes the temporary directory, and verifies that `backend/securevault.db` was 
 | 7. Different file types | `test_roundtrip_different_file_types` (text, PNG, ZIP, binary, empty) |
 | 8. Empty files | `test_roundtrip_different_file_types[empty.txt…]`, `test_empty_file_round_trip` |
 | 9. Oversized files rejected | `test_file_over_limit_is_rejected`, `test_package_one_byte_over_limit_is_rejected_as_json_413`, `test_oversized_request_rejected_by_content_length_with_cors`, `test_chunked_upload_without_content_length_is_cut_off` |
+
+### 3.1 Windows verification (PowerShell, native Windows Python 3.14 and Node 24.12)
+Run after the Windows setup fix (see §7):
+- `backend\.venv` activated via `Activate.ps1` (execution policy `RemoteSigned`).
+- **164 / 164** pytest tests pass.
+- Uvicorn started; `GET /api/health` returned `status=ok`, `database=ok`, OpenSSL 4.0.3; RSA key generation worked.
+- **`GET http://127.0.0.1:5173/api/health` through the Vite dev proxy** returned `ok`.
+- Both servers stopped cleanly with the ports freed, and no Smart App Control blocks occurred.
+- `npm test`: **38 / 38**.
 
 ## 4. Frontend tests (Vitest) – 38
 
@@ -228,6 +238,8 @@ stays inside its card.
 | 5 | Primary button white text on cyan-600 measured **3.7:1** | Gradient now blue-600 → cyan-700 (≥ 5.25:1) |
 | 5 | Duplicate x-axis labels ("2 MiB, 2 MiB"); throughput axis labels wrapping; clipped dashboard timestamp | `formatMibTick`; unit moved to the subtitle; compact timestamp shown only at ≥ 1536 px |
 | 5 | Chart animation ignored `prefers-reduced-motion` | `markAnimation` disables Recharts animation for those users |
+| Windows | Backend crashed under PowerShell: the `.venv` had been created by WSL (`bin/`, no `Scripts\`), so the global Python with **FastAPI 0.141.1** was used, which lacks per-route `max_body_size` | Windows venv in `backend\.venv` (WSL venv moved to `.venv-linux`); `app/core/compat.py` checks for the required FastAPI features and prints the fix instead of a `TypeError` |
+| Windows | First start in the new venv: **Smart App Control** blocked SQLAlchemy's freshly downloaded `_util_cy…pyd` (Code Integrity events 3033/3077); it loaded fine on retry | Environment issue, not code. Documented in README troubleshooting (retry, or run the backend in WSL); Smart App Control left enabled |
 
 Mistakes in the tests themselves were corrected rather than counted as application bugs: an
 expected casing, Starlette's `TestClient` buffering request bodies, an expected sanitised name,

@@ -14,7 +14,7 @@ hand-written.
 
 | Verification (recorded results) | |
 |---|---|
-| Backend tests (pytest) | **162 / 162** |
+| Backend tests (pytest) | **164 / 164** |
 | Frontend tests (Vitest + React Testing Library) | **38 / 38** |
 | Live end-to-end integration checks | **48 / 48** |
 | Responsive / theme UI checks (3 viewports × 2 themes) | **172 / 172** |
@@ -272,20 +272,51 @@ passphrases. The integration test scans the database file to verify this. Column
 
 ## 13. Installation
 
-**Prerequisites:** Python 3.12+ (tested on 3.14.4) and Node.js with npm. The dev server needs
-Node ≥ 20.19; the test suite (Vitest + jsdom) needs **Node 22.22+, 24.15+ or 26+**. Tested on Node 26.13.
+**Prerequisites**
+- Python 3.12+ (tested on 3.14).
+- Node.js with npm. The dev server needs Node ≥ 20.19; the test tooling (Vitest + jsdom) declares
+  Node 22.22+, 24.15+ or 26+. Tested with Node 24.12 (Windows) and 26.13 (WSL).
+
+> **Use the project's virtual environment, not a global Python.** The backend needs the pinned
+> FastAPI 0.165.0 for per-route upload limits. Older versions crash at startup; the app now detects
+> that and prints the exact fix. A virtual environment only works on the OS that created it:
+> Windows creates `.venv\Scripts\`, Linux/macOS/WSL creates `.venv/bin/`.
+
+### Windows (PowerShell)
+
+```powershell
+# 1. Backend
+cd D:\securevault\backend            # your clone location
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1          # prompt now starts with (.venv)
+python -m pip install -r requirements.txt
+
+# 2. Frontend
+cd ..\frontend
+npm install
+```
+
+If `Activate.ps1` is blocked by the execution policy, allow local scripts once for your user:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+### Linux / macOS
 
 ```bash
 # 1. Backend
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 
 # 2. Frontend
 cd ../frontend
 npm install
 ```
+
+**Using both Windows and WSL on one checkout:** keep the Windows venv in `backend\.venv` and create
+a separate Linux one with `cd backend && python3 -m venv .venv-linux && .venv-linux/bin/pip install -r requirements.txt`
+(git ignores `.venv-*/`; `scripts/run_integration.sh` finds it automatically). `frontend/node_modules`
+contains native binaries for **one** OS (whichever ran `npm install`), so run the frontend from that OS.
 
 Optional configuration uses environment variables prefixed `SECUREVAULT_` (or a `backend/.env`
 file), e.g. `SECUREVAULT_MAX_FILE_SIZE`, `SECUREVAULT_DB_URL`, `SECUREVAULT_CORS_ORIGINS`. See
@@ -293,15 +324,33 @@ file), e.g. `SECUREVAULT_MAX_FILE_SIZE`, `SECUREVAULT_DB_URL`, `SECUREVAULT_CORS
 
 ## 14. Running the application
 
-Use two terminals:
+Start the **backend first**, in its own terminal, then the frontend in a second terminal.
 
-```bash
+### Windows (PowerShell)
+
+```powershell
 # Terminal 1 – backend (API on http://127.0.0.1:8000, Swagger UI at /docs)
-cd backend
-source .venv/bin/activate
-uvicorn app.main:app --reload --port 8000
+cd D:\securevault\backend
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 # Terminal 2 – frontend (UI on http://127.0.0.1:5173)
+cd D:\securevault\frontend
+npm run dev
+```
+
+Quick check from any PowerShell window: `Invoke-RestMethod http://127.0.0.1:8000/api/health`
+should return `status : ok`.
+
+### Linux / macOS
+
+```bash
+# Terminal 1 – backend
+cd backend
+source .venv/bin/activate
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+# Terminal 2 – frontend
 cd frontend
 npm run dev
 ```
@@ -310,22 +359,41 @@ Open **http://127.0.0.1:5173**. The top bar should show *Backend online*. The fr
 `/api/...`, and Vite proxies those requests to FastAPI, so no CORS setup is needed in
 development. For a production build, run `npm run build` (output in `frontend/dist/`) and
 `npm run preview`, which serves it on http://127.0.0.1:4173 with the same `/api` proxy.
+`python -m uvicorn` is used instead of plain `uvicorn` so the server always runs with the
+activated venv's Python.
+
+### Troubleshooting
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| Vite shows `http proxy error … ECONNREFUSED 127.0.0.1:8000`, or the UI says *Backend offline* | The backend is not running, or it crashed on startup | Start Terminal 1 first and check its output |
+| `.\.venv\Scripts\Activate.ps1` not found | The venv is missing, or was created by Linux/WSL (it then has `bin/`, not `Scripts\`) | Create it in PowerShell: `python -m venv .venv`, then install requirements |
+| `TypeError: … unexpected keyword argument 'max_body_size'`, or the *"SecureVault needs FastAPI 0.165.0"* error | Running a global Python with an older FastAPI | Activate `.venv` and run `python -m pip install -r requirements.txt` |
+| `ImportError: DLL load failed … An Application Control policy has blocked this file` | Windows **Smart App Control** checks the reputation of newly downloaded compiled Python extensions (`.pyd`), and can block the first load | Wait a minute and start again. This was seen once with SQLAlchemy's extension, and loaded fine on retry. If a block persists, run the backend inside WSL instead (Linux venv). The Windows frontend still proxies to `127.0.0.1:8000`. Avoid turning Smart App Control off: Windows cannot re-enable it without a reinstall |
+| Vite: `Found another Vite dev process for this project` | A dev server is already running | Use the open one at http://127.0.0.1:5173, or stop it first |
+| `[winerror 10048] … only one usage of each socket address` | Port 8000 is already in use (often another backend) | Stop the other server; to find it: `Get-NetTCPConnection -LocalPort 8000 -State Listen` |
+| Vite fails to load a native `@rolldown/binding-*` or `lightningcss-*` module | `node_modules` was installed on another OS | `npm ci` on the OS you run the frontend from |
 
 ## 15. Testing procedure
 
+**Windows (PowerShell)**
+```powershell
+cd D:\securevault\backend; .\.venv\Scripts\Activate.ps1; python -m pytest -q    # 164 tests
+cd D:\securevault\frontend; npm test; npm run build                              # 38 tests + production build
+```
+
+**Linux / macOS / WSL**
 ```bash
-# Backend: 162 tests (crypto unit tests, API tests, security edge cases)
-cd backend && source .venv/bin/activate && python -m pytest -q
+cd backend && source .venv/bin/activate && python -m pytest -q    # 164 tests (crypto, API, security edge cases, compatibility)
+cd frontend && npm test && npm run build                            # 38 tests (navigation, files, validation, errors, flows)
 
-# Frontend: 38 tests (navigation, file selection, validation, error handling, flows)
-cd frontend && npm test
-npm run build                       # verify a clean production bundle
-
-# Live integration: 48 end-to-end checks through the Vite proxy (Linux/WSL; stop dev servers first)
+# Live integration: 48 end-to-end checks through the Vite proxy (bash; stop dev servers first)
 scripts/run_integration.sh          # optional: --json summary.json
 ```
 
-`run_integration.sh` starts both servers on a **temporary database**, then checks:
+`run_integration.sh` is a bash script for Linux/WSL. It needs a Linux venv (`backend/.venv` or
+`backend/.venv-linux`) and a `node_modules` installed on Linux; it explains what is missing if not.
+It starts both servers on a **temporary database**, then checks:
 - key lifecycle
 - SHA-256-identical round trips (0 B, small, 64 KiB, 12 MiB, passphrase key)
 - wrong key, ciphertext/tag/header/fingerprint tampering, malformed packages and unsupported

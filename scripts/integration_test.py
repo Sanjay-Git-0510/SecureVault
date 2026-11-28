@@ -390,7 +390,21 @@ def run(base_url: str, db_path: Path | None, log_paths: list[Path], report: Repo
     return {"ledger": {f"{o}/{s}": n for (o, s), n in sorted(ledger.rows.items())}, "expected_stats": expected, "benchmark": rows, "timings": timings}
 
 
+def _force_utf8_output() -> None:
+    """Make stdout/stderr UTF-8 so the report's ✓ / … characters never crash.
+
+    On Windows, piped output defaults to the ANSI code page (e.g. cp1252), which cannot
+    encode them and raised UnicodeEncodeError mid-run unless PYTHONIOENCODING=utf-8 was set.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):  # not a TextIOWrapper (e.g. replaced by a test harness)
+            pass
+
+
 def main() -> int:
+    _force_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base-url", default="http://127.0.0.1:5173/api")
     parser.add_argument("--db", type=Path, help="SQLite file the backend is using (scanned for secrets)")

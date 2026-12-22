@@ -1,7 +1,8 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* Dark mode is class-based, so the in-app toggle controls it (not only the OS setting). */
-@custom-variant dark (&:where(.dark, .dark *));
 
 /* ------------------------------------------------------------------ design tokens */
 /* Surfaces and text are CSS variables, so every component and chart re-themes
@@ -41,25 +42,6 @@
   --grid: rgb(148 163 184 / 0.12);
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--line);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-series-1: var(--series-1);
-  --color-series-2: var(--series-2);
-  --color-series-3: var(--series-3);
-  --color-good: var(--good);
-  --color-critical: var(--critical);
-
-  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --animate-fade-in: fade-in 0.25s ease-out both;
-}
-
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
@@ -96,7 +78,7 @@
   }
   .btn-primary {
     /* blue-600 -> cyan-700: white text stays >= 4.5:1 across the whole gradient (cyan-600 was 3.7:1) */
-    @apply text-white bg-linear-to-r from-blue-600 to-cyan-700 hover:from-blue-700 hover:to-cyan-800
+    @apply text-white bg-gradient-to-r from-blue-600 to-cyan-700 hover:from-blue-700 hover:to-cyan-800
       shadow-lg shadow-blue-900/20;
   }
   .btn-secondary {
